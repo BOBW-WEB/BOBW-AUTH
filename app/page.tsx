@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { BobwPickupRegisterCard } from "@/components/bobw-pickup-register-card";
 
 const LOGO_URL =
   "https://pub-4c8ccc42d7c14cf3b70f4886e1f2208b.r2.dev/images/bobw_animated_grey.gif";
@@ -226,7 +227,79 @@ const DEFAULT_SCOPES = [
   "unauthenticated_read_content",
 ].join(",");
 
-export default function ShopifyOAuthApp() {
+const TABS = [
+  { id: "token", label: "Token Shopify" },
+  { id: "bobw-pickup", label: "BOBW Pickup" },
+] as const;
+
+type TabId = (typeof TABS)[number]["id"];
+
+export default function BobwAuthApp() {
+  const [tab, setTab] = useState<TabId>("token");
+
+  return (
+    <div className="relative min-h-screen overflow-hidden">
+      {/* Brand chrome — the three-stop gradient ribbon, at large scale, used once. */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] overflow-hidden">
+        <div className="brand-ribbon absolute -top-56 left-1/2 h-[560px] w-[560px] -translate-x-1/2 rounded-full opacity-[0.18] blur-3xl" />
+      </div>
+
+      <div className="mx-auto max-w-2xl p-6 md:p-10">
+        {/* Header */}
+        <div className="mb-10 flex flex-col items-center gap-4 text-center">
+          <img
+            src={LOGO_URL}
+            alt="BOBW"
+            className="size-14 shrink-0 object-contain"
+          />
+          <div>
+            <p className="text-mono-caps-eyebrow text-muted-foreground">BOBW</p>
+            <h1 className="text-display-md text-foreground">Outils Shopify</h1>
+          </div>
+        </div>
+
+        {/* Tabs */}
+        <div className="mb-6 flex gap-2">
+          {TABS.map(({ id, label }) => (
+            <button
+              key={id}
+              onClick={() => setTab(id)}
+              className={`text-mono-caps-button flex-1 rounded-md py-2.5 transition ${
+                tab === id
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-secondary text-secondary-foreground hover:opacity-90"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {tab === "token" ? <ShopifyTokenWizard /> : <BobwPickupStandaloneTab />}
+
+        {/* Signature sign-off — faint wordmark stencil, per DESIGN.md's
+            footer-wordmark-banner. */}
+        <p
+          aria-hidden="true"
+          className="mt-10 select-none text-center text-5xl font-medium tracking-[-0.03em] text-secondary md:text-6xl"
+        >
+          bobw
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function BobwPickupStandaloneTab() {
+  const [shop, setShop] = useState<string>("");
+  return (
+    <div className="animate-in-fade rounded-md border border-border bg-card p-6 md:p-8">
+      <BobwPickupRegisterCard shop={shop} onShopChange={setShop} />
+    </div>
+  );
+}
+
+function ShopifyTokenWizard() {
   const [step, setStep] = useState<number>(1);
   const [config, setConfig] = useState<Config>({
     clientId: "",
@@ -346,29 +419,8 @@ export default function ShopifyOAuthApp() {
   }, []);
 
   return (
-    <div className="relative min-h-screen overflow-hidden">
-      {/* Brand chrome — the three-stop gradient ribbon, at large scale, used once. */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] overflow-hidden">
-        <div className="brand-ribbon absolute -top-56 left-1/2 h-[560px] w-[560px] -translate-x-1/2 rounded-full opacity-[0.18] blur-3xl" />
-      </div>
-
-      <div className="mx-auto max-w-2xl p-6 md:p-10">
-        {/* Header */}
-        <div className="mb-10 flex flex-col items-center gap-4 text-center">
-          <img
-            src={LOGO_URL}
-            alt="BOBW"
-            className="size-14 shrink-0 object-contain"
-          />
-          <div>
-            <p className="text-mono-caps-eyebrow text-muted-foreground">BOBW</p>
-            <h1 className="text-display-md text-foreground">
-              Shopify OAuth Token Generator
-            </h1>
-          </div>
-        </div>
-
-        <div className="animate-in-fade rounded-md border border-border bg-card p-6 md:p-8">
+    <>
+      <div className="animate-in-fade rounded-md border border-border bg-card p-6 md:p-8">
           {/* Progress Steps */}
           <div className="mb-8 flex items-center justify-between">
             {STEPS.map(({ n: s, label }) => (
@@ -675,6 +727,8 @@ export default function ShopifyOAuthApp() {
                 </p>
               </div>
 
+              <BobwPickupRegisterCard shop={config.shop} />
+
               <button
                 onClick={() => {
                   setStep(1);
@@ -698,49 +752,39 @@ export default function ShopifyOAuthApp() {
               </button>
             </div>
           )}
-        </div>
-
-        {/* Instructions */}
-        <div className="mt-6 rounded-md border border-border p-6">
-          <h3 className="text-mono-caps-eyebrow mb-4 text-muted-foreground">
-            Instructions
-          </h3>
-          <div className="space-y-3 text-sm text-muted-foreground">
-            <p>
-              <span className="text-mono-caps-label text-foreground">01</span>{" "}
-              Créez une app dans votre Shopify Partners Dashboard
-            </p>
-            <p>
-              <span className="text-mono-caps-label text-foreground">02</span>{" "}
-              Configurez l'App URL et Redirect URL avec :{" "}
-              <code className="text-mono-caption rounded-md bg-secondary px-1.5 py-0.5 text-foreground">
-                https://auth.bobw.app
-              </code>
-            </p>
-            <p>
-              <span className="text-mono-caps-label text-foreground">03</span>{" "}
-              Entrez vos identifiants (Client ID et Client Secret)
-            </p>
-            <p>
-              <span className="text-mono-caps-label text-foreground">04</span>{" "}
-              Cliquez sur "Autoriser sur Shopify"
-            </p>
-            <p>
-              <span className="text-mono-caps-label text-foreground">05</span>{" "}
-              Récupérez votre access token (shpat_...)
-            </p>
-          </div>
-        </div>
-
-        {/* Signature sign-off — faint wordmark stencil, per DESIGN.md's
-            footer-wordmark-banner. */}
-        <p
-          aria-hidden="true"
-          className="mt-10 select-none text-center text-5xl font-medium tracking-[-0.03em] text-secondary md:text-6xl"
-        >
-          bobw
-        </p>
       </div>
-    </div>
+
+      {/* Instructions */}
+      <div className="mt-6 rounded-md border border-border p-6">
+        <h3 className="text-mono-caps-eyebrow mb-4 text-muted-foreground">
+          Instructions
+        </h3>
+        <div className="space-y-3 text-sm text-muted-foreground">
+          <p>
+            <span className="text-mono-caps-label text-foreground">01</span>{" "}
+            Créez une app dans votre Shopify Partners Dashboard
+          </p>
+          <p>
+            <span className="text-mono-caps-label text-foreground">02</span>{" "}
+            Configurez l'App URL et Redirect URL avec :{" "}
+            <code className="text-mono-caption rounded-md bg-secondary px-1.5 py-0.5 text-foreground">
+              https://auth.bobw.app
+            </code>
+          </p>
+          <p>
+            <span className="text-mono-caps-label text-foreground">03</span>{" "}
+            Entrez vos identifiants (Client ID et Client Secret)
+          </p>
+          <p>
+            <span className="text-mono-caps-label text-foreground">04</span>{" "}
+            Cliquez sur "Autoriser sur Shopify"
+          </p>
+          <p>
+            <span className="text-mono-caps-label text-foreground">05</span>{" "}
+            Récupérez votre access token (shpat_...)
+          </p>
+        </div>
+      </div>
+    </>
   );
 }
