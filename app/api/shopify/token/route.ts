@@ -15,6 +15,8 @@ interface ShopifyTokenRequest {
 interface ShopifyTokenResponse {
   access_token: string;
   scope: string;
+  refresh_token?: string;
+  expires_in?: number;
 }
 
 export async function POST(request: NextRequest) {
@@ -46,7 +48,11 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify({
         client_id,
         client_secret,
-        code
+        code,
+        // Shopify n'accepte plus les tokens non-expirants pour les apps custom
+        // créées depuis le 1er décembre 2026 : sans ce paramètre, l'échange
+        // renvoie quand même un token classique qui finit par être rejeté.
+        expiring: 1
       })
     });
 
@@ -82,13 +88,22 @@ export async function POST(request: NextRequest) {
       recordCompany: recordCompany || ' ',
       label: label || ' ',
       apiKey: data.access_token,
-      plan: ''
+      plan: '',
+      refreshToken: data.refresh_token,
+      tokenExpiresAt: data.expires_in
+        ? new Date(Date.now() + data.expires_in * 1000).toISOString()
+        : undefined,
+      // Sauvegardés pour pouvoir rafraîchir refreshToken plus tard — avant ce
+      // changement, ils n'étaient jamais persistés après l'échange du code.
+      clientId: client_id,
+      clientSecret: client_secret,
     });
 
     // Retourner le token au frontend
     return NextResponse.json({
       access_token: data.access_token,
-      scope: data.scope
+      scope: data.scope,
+      expires_in: data.expires_in
     });
 
   } catch (error) {

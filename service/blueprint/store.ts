@@ -5,6 +5,10 @@ name: string;
   label?: string;
   apiKey: string;
   plan?: string;
+  refreshToken?: string;
+  tokenExpiresAt?: string;
+  clientId?: string;
+  clientSecret?: string;
 }
 export async function addStoreInDB(data: Store): Promise<void> {
     try {
